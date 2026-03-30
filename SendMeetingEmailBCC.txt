@@ -1,0 +1,40 @@
+function sendMeetingEmailBCC() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = sheet.getDataRange().getValues();
+  var now = new Date();
+
+  for (var i = 1; i < data.length; i++) {
+    var meeting = data[i][0];
+    var sendDate = new Date(data[i][1]);
+    var emailList = data[i][2]; // ใส่หลายอีเมลได้ เช่น "a@xx.com,b@xx.com"
+    var fileId = data[i][3];
+    var status = data[i][4];
+
+    if (!emailList || !fileId) continue;
+    if (status != "Sent" && now >= sendDate) {
+      try {
+        var file = DriveApp.getFileById(fileId);
+        var pdf = file.getAs("application/pdf");
+
+        var subject = "สรุปการประชุม: " + meeting;
+        var message = "เรียน ผู้เข้าร่วมประชุม\n\n" +
+                      "ขอส่งสรุปการประชุมเรื่อง \"" + meeting + "\" ตามไฟล์ที่แนบมาพร้อมอีเมลนี้\n\n" +
+                      "ขอบคุณค่ะ";
+
+        GmailApp.sendEmail(
+          "",          // To: ว่าง
+          subject,
+          message,
+          {
+            attachments: [pdf],
+            bcc: emailList // ส่งให้หลายคน แต่ผู้รับไม่เห็นกัน
+          }
+        );
+
+        sheet.getRange(i + 1, 5).setValue("Sent");
+      } catch (err) {
+        Logger.log("Error: " + err);
+      }
+    }
+  }
+}
